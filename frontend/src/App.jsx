@@ -15,7 +15,7 @@ function App() {
     <Route path="/explore" element={<Explore />} /> 
     <Route path="/login" element={<Login />} />
     <Route path="/map" element={<MapInfo />} />
-    <Route path="/place/:id" element={<PlaceDetails />} />
+    <Route path="/place/:placeId" element={<PlaceDetails />} />
     <Route path="/profile" element={<Profile />} />
     <Route path="*" element={<OptionNotFound />} />
   </Routes>
