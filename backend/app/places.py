@@ -7,62 +7,108 @@ import os
 
 import requests
 from flask import Blueprint, jsonify, request
+from .extensions import cache
 
 places_bp = Blueprint("places", __name__)
 
-# Placeholder while caching is figured out: when True,
-# return mock data and never call Google.
-demo_status = True
-
+# When True, return mock data and never call Google.
+demo_status = False
 
 MOCK_PLACES = [
     {
-        "id": "mock-1",
-        "name": "Sample Coffee Shop",
-        "address": "123 Main St, Gainesville, FL",
-        "location": {"lat": 29.6516, "lng": -82.3248},
-        "primaryType": "coffee_shop",
-        "category": "Coffee Shop",
-        "types": ["coffee_shop", "cafe"]
+      "category": "American Restaurant",
+      "displayName": "The TOP",
+      "formattedAddress": "30 N Main St, Gainesville, FL 32601, USA",
+      "id": "ChIJ2-LhlIyj6IgRQ8m7dbD2M2I",
+      "location": {
+        "lat": 29.652562399999994,
+        "lng": -82.3252783
+      },
+      "primaryType": "american_restaurant",
+      "types": [
+        "american_restaurant",
+        "vegan_restaurant",
+        "vegetarian_restaurant",
+        "restaurant",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ]
     },
     {
-        "id": "mock-2",
-        "name": "Sample Park",
-        "address": "456 Park Ave, Gainesville, FL",
-        "location": {"lat": 29.6436, "lng": -82.3549},
-        "primaryType": "park",
-        "category": "Park",
-        "types": ["park"]
+      "category": "Restaurant",
+      "displayName": "Mom's OG",
+      "formattedAddress": "1017 W University Ave, Gainesville, FL 32601, USA",
+      "id": "ChIJmZH-14Kj6IgR_cTSYvvHbfg",
+      "location": {
+        "lat": 29.6518473,
+        "lng": -82.33580979999999
+      },
+      "primaryType": "restaurant",
+      "types": [
+        "restaurant",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ]
     },
     {
-        "id": "mock-3",
-        "name": "Sample Restaurant",
-        "address": "789 University Ave, Gainesville, FL",
-        "location": {"lat": 29.6520, "lng": -82.3400},
-        "primaryType": "italian_restaurant",
-        "category": "Italian Restaurant",
-        "types": ["italian_restaurant", "restaurant"]
+      "category": "Restaurant",
+      "displayName": "Cantina A\u00f1ejo",
+      "formattedAddress": "1680 W University Ave Ste 10, Gainesville, FL 32603, USA",
+      "id": "ChIJCWUjSeSj6IgRyfGXNw8Atdw",
+      "location": {
+        "lat": 29.652231399999998,
+        "lng": -82.34440810000001
+      },
+      "primaryType": "restaurant",
+      "types": [
+        "restaurant",
+        "taco_restaurant",
+        "mexican_restaurant",
+        "event_venue",
+        "bar",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ]
     },
     {
-        "id": "mock-4",
-        "name": "Sample Nightclub",
-        "address": "101 Downtown St, Gainesville, FL",
-        "location": {"lat": 29.6550, "lng": -82.3200},
-        "primaryType": "night_club",
-        "category": "Nightclub",
-        "types": ["night_club", "bar"]
+      "category": "Fusion Restaurant",
+      "displayName": "The Dunbar",
+      "formattedAddress": "732 NW 4th St, Gainesville, FL 32601, USA",
+      "id": "ChIJl-EDM7Oj6IgR9TfspMN0vAY",
+      "location": {
+        "lat": 29.6588477,
+        "lng": -82.3289583
+      },
+      "primaryType": "fusion_restaurant",
+      "types": [
+        "fusion_restaurant",
+        "restaurant",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ]
     },
     {
-        "id": "mock-5",
-        "name": "Sample Museum",
-        "address": "202 Museum Rd, Gainesville, FL",
-        "location": {"lat": 29.6380, "lng": -82.3670},
-        "primaryType": "museum",
-        "category": "Museum",
-        "types": ["museum", "tourist_attraction"]
+      "category": "Restaurant",
+      "displayName": "Spurrier's Gridiron Grille",
+      "formattedAddress": "4860 Steve Spurrier Way, Gainesville, FL 32608, USA",
+      "id": "ChIJCQWagjCj6IgRrl321v-25OE",
+      "location": {
+        "lat": 29.624412200000002,
+        "lng": -82.39522819999999
+      },
+      "primaryType": "restaurant",
+      "types": [
+        "restaurant",
+        "food",
+        "point_of_interest",
+        "establishment"
+      ]
     }
-]
-
+  ]
 
 
 @places_bp.get("/search")
@@ -72,7 +118,18 @@ def search_places():
         return jsonify({"error": "bad_request", "message": "Query required"}), 400
 
     if demo_status:
-        return jsonify({"places": MOCK_PLACES})
+        return jsonify({"places": [
+            {**p, "name": p["displayName"], "address": p["formattedAddress"]}
+            for p in MOCK_PLACES
+        ]})
+
+    base_query = " ".join(query.upper().split())
+    cache_key = "places_search:" + base_query
+    cache_val = cache.get(cache_key)
+
+    # returns stored request if query exists in cache
+    if cache_val is not None:
+        return jsonify(cache_val)
 
     api_key = os.getenv("GOOGLE_PLACES_API_KEY")
     if not api_key:
@@ -83,7 +140,15 @@ def search_places():
             "https://places.googleapis.com/v1/places:searchText",
             headers={
                 "X-Goog-Api-Key": api_key,
-                "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.location",
+                "X-Goog-FieldMask": (
+                    "places.id,"
+                    "places.displayName,"
+                    "places.formattedAddress,"
+                    "places.location,"
+                    "places.primaryType,"
+                    "places.primaryTypeDisplayName,"
+                    "places.types"
+                ),
             },
             json={"textQuery": query, "maxResultCount": 5},
             timeout=5,
@@ -97,11 +162,20 @@ def search_places():
             "id": p.get("id"),
             "name": (p.get("displayName") or {}).get("text"),
             "address": p.get("formattedAddress"),
+            "displayName": (p.get("displayName") or {}).get("text"),
+            "formattedAddress": p.get("formattedAddress"),
             "location": {
                 "lat": (p.get("location") or {}).get("latitude"),
                 "lng": (p.get("location") or {}).get("longitude"),
             },
+            "primaryType": p.get("primaryType"),
+            "category": (p.get("primaryTypeDisplayName") or {}).get("text"),
+            "types": p.get("types", []),
         }
         for p in resp.json().get("places", [])
     ]
+
+    # caching query results
+    results = {"places": places}
+    cache.set(cache_key, results)
     return jsonify({"places": places})
