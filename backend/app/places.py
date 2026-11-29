@@ -118,7 +118,10 @@ def search_places():
         return jsonify({"error": "bad_request", "message": "Query required"}), 400
 
     if demo_status:
-        return jsonify({"places": MOCK_PLACES})
+        return jsonify({"places": [
+            {**p, "name": p["displayName"], "address": p["formattedAddress"]}
+            for p in MOCK_PLACES
+        ]})
 
     base_query = " ".join(query.upper().split())
     cache_key = "places_search:" + base_query
@@ -157,6 +160,8 @@ def search_places():
     places = [
         {
             "id": p.get("id"),
+            "name": (p.get("displayName") or {}).get("text"),
+            "address": p.get("formattedAddress"),
             "displayName": (p.get("displayName") or {}).get("text"),
             "formattedAddress": p.get("formattedAddress"),
             "location": {
