@@ -18,6 +18,7 @@
     z-index: 1;
     flex: 1; /* grow so that it fills all leftover height */
     justify-content: center; /* center the text inside the space */
+    padding: 0 var(--space-4); /* keeping txt off the screen edges */
 }
 
 .home-eyebrow {
@@ -95,6 +96,11 @@
     animation: scroll 40s linear infinite;
 }
 
+@keyframes scroll {
+    from { transform: translateX(0);}
+    to { transform: translateX(-50%);}
+}
+
 .postcard {
     margin-right: var(--space-8); /* 32px after each card */
     width: 180px;
@@ -112,10 +118,19 @@
     z-index: 2;
 }
 
+/* Top strip: slides right not left*/
+.postcard-track--reverse {
+    animation-direction: reverse;
+}
 
-@keyframes scroll {
-    from { transform: translateX(0);}
-    to { transform: translateX(-50%);}
+/* Top strip: wider, smaller, and slower*/
+.postcard-strip--landscape .postcard {
+    width: 200px;
+    aspect-ratio: 4/3; /* flip the 3/4 used for portrait cards */
+}
+
+.postcard-strip--landscape .postcard-track {
+    animation-duration: 60s;
 }
 
 /* POLISH */
@@ -131,7 +146,11 @@
 
 @media (max-width: 768px) {
     .postcard {
-        width: 120px;
+        width : 120px; 
         margin-right: var(--space-4);
+    }
+
+    .postcard-strip--landscape .postcard {
+        width: 140px;
     }
 }
