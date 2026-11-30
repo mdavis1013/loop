@@ -294,7 +294,13 @@ def place_details(place_id):
     if resp.status_code != 200:
         return jsonify({"error": "bad_gateway", "message": "Place details lookup failed"}), 502
 
-    raw = resp.json()
+    try:
+        raw = resp.json()
+    except ValueError:
+        return jsonify({
+            "error": "bad_gateway",
+            "message": "Google returned an unreadable response.",
+        }), 502
     details = {
         "phone": raw.get("nationalPhoneNumber"),
         "website": raw.get("websiteUri"),
