@@ -4,6 +4,7 @@ import './Explore.css';
 import CitySearch from '../Components/CitySearch';
 import { CATEGORIES } from '../Utilities/PlaceCategories';
 import NavBar from '../Components/NavBar.jsx';
+import PlacePreviewCard from '../Components/PlacePreviewCard';
 
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
@@ -195,10 +196,7 @@ function Explore() {
                 )}
                 <div className="places-results">
                     {places.map((place) => (
-                        <div key={place.id} className="place-card">
-                            <h3>{place.name}</h3>
-                            <p>{place.address}</p>
-                        </div>
+                        <PlacePreviewCard key={place.id} place={place} />
                     ))}
                 </div>
              </main>
