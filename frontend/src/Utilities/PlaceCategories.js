@@ -62,8 +62,8 @@ function classifyType(type) {
         return 'nature';
     }
 
-    if (['movie_theater', 'bowling_alley', 'amusement_park',
-         'concert_hall', 'performing_arts_theater', 'event_venue'].includes(type)) {
+    if (['movie_theater', 'bowling_alley', 'amusement_park', 'amusement_center', 'video_arcade',
+         'concert_hall', 'performing_arts_theater', 'event_venue', 'community_center'].includes(type)) {
         return 'entertainment';
     }
 

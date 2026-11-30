@@ -10,14 +10,13 @@ const API_BASE_URL =
 
 const CATEGORY_QUERIES = {
     all: 'Things to do',
-    restaurant: 'Restaurants',
-    nature: 'Parks and nature',
-    nightlife: 'Bars and nightclubs',
-    coffee: 'Coffee shops',
-    attraction: 'Tourist attractions',
-    shopping: 'Shopping',
-    entertainment: 'Entertainment venues',
-    other: 'Things to do'
+    restaurant: 'Restaurants and dining',
+    nature: 'Public parks, gardens and nature trails',
+    nightlife: 'Bars, pubs and nightclubs',
+    coffee: 'Coffee shops and cafes',
+    attraction: 'Museums and historical landmarks',
+    shopping: 'Shopping malls and retail stores',
+    entertainment: 'Movie theaters, bowling alleys, arcades and amusement parks',
 };
 
 function Explore() {
@@ -127,7 +126,9 @@ function Explore() {
                         All
                     </button>
 
-                    {Object.entries(CATEGORIES).map(([key, category]) => (
+                    {Object.entries(CATEGORIES)
+                        .filter(([key]) => key !== 'other')
+                        .map(([key, category]) => (
                         <button
                             key={key}
                             type="button"
@@ -146,11 +147,11 @@ function Explore() {
             )}
 
             {places.length > 0 && (
-                <PlacesMap places={filteredPlaces} />
+                <PlacesMap places={places} />
             )}
 
             <div className="places-results">
-                {filteredPlaces.map((place) => (
+                {places.map((place) => (
                     <div key={place.id} className="place-card">
                         <h3>{place.name}</h3>
                         <p>{place.address}</p>
