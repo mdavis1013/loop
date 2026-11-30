@@ -39,6 +39,10 @@ def create_app(config_name: str | None = None) -> Flask:
     from .reviews import reviews_bp
     app.register_blueprint(reviews_bp, url_prefix="/api")
 
+
+    from .lists import lists_bp
+    app.register_blueprint(lists_bp, url_prefix = "/api")
+
     @app.get("/api/health")
     def health():
         return jsonify({"status": "ok"}), 200

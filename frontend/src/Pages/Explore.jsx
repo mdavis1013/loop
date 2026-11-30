@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import './Explore.css';
 import CitySearch from '../Components/CitySearch';
 import { CATEGORIES } from '../Utilities/PlaceCategories';
+import NavBar from '../Components/NavBar.jsx';
 
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';

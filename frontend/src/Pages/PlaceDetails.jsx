@@ -1,6 +1,7 @@
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { useState } from 'react';
 import PlaceReviews from '../Components/PlaceReviews';
+import NavBar from '../Components/NavBar.jsx';
 
 import {
     CATEGORIES,
@@ -31,7 +32,7 @@ function PlaceDetails() {
 
     return (
         <main className="place-details">
-
+            <NavBar />
             <Link to="/explore" className="back-to-explore">
                 ← Back to Explore
             </Link>

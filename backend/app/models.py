@@ -34,6 +34,7 @@ class User(db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), default=ROLE_MEMBER, nullable=False)
+    name = db.Column(db.String(100), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), default=_now, nullable=False)
 
     saved_lists = db.relationship(
@@ -48,6 +49,7 @@ class User(db.Model):
         return {
             "id": self.id,
             "email": self.email,
+            "name": self.name,
             "role": self.role,
             "created_at": self.created_at.isoformat(),
         }
