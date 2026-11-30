@@ -63,16 +63,16 @@ def _get_own_list(list_id):
     return saved_list
 
 
-# POST /api/lists   body: {"name": "Date night"}
+# POST /api/lists   body: {"title": "Date night"}
 # 201 {"list": {...}}
 # 400 invalid_name: missing, not a string, blank, or longer than 100 chars
 @lists_bp.post("/lists")
 @token_required
 def create_list():
     data = request.get_json(silent = True) or {}
-    title = data.get("name")
+    title = data.get("title")
 
-    #name validation
+    #title validation
     if not isinstance(title, str):
         return _error("Name is not a string", 400, "invalid_name")
     elif len(title.strip()) == 0:
@@ -133,7 +133,7 @@ def get_list(list_id):
 def add_place(list_id):
     # TODO: find the Place by google_place_id, or create it the same way reviews.py does,
     # then add ListItem(list_id=..., place_id=...)
-    raise NotImplementedError
+    return _error("Not implemented yet", 501, "not_implemented")
 
 
 # DELETE /api/lists/<list_id>/places/<google_place_id>
@@ -143,7 +143,7 @@ def add_place(list_id):
 @token_required
 def remove_place(list_id, google_place_id):
     # TODO
-    raise NotImplementedError
+    return _error("Not implemented yet", 501, "not_implemented")
 
 
 # DELETE /api/lists/<list_id>
@@ -154,7 +154,7 @@ def remove_place(list_id, google_place_id):
 @token_required
 def delete_list(list_id):
     # TODO
-    raise NotImplementedError
+    return _error("Not implemented yet", 501, "not_implemented")
 
 
 # ----------------------------------------------------------------------
