@@ -52,7 +52,7 @@ function Collections() {
             }
         }
 
-        load();
+        void load();
         return () => { ignore = true; };
     }, [token, apiFetch]);
 
