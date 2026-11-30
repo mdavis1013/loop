@@ -125,6 +125,7 @@ List the reviews for a place. No login required. `<google_place_id>` is the
       "id": "4e91d616-...-uuid",
       "rating": 5,
       "comment": "Great spot",
+      "author_id": "3f1b1e2a-...-uuid",
       "author_name": "Maria D",
       "upvote_count": 2,
       "created_at": "2026-11-13T16:33:27+00:00"
@@ -135,12 +136,11 @@ List the reviews for a place. No login required. `<google_place_id>` is the
 }
 ```
 
-Reviews are newest first. `comment` can be `null`. `author_name` is the
+Reviews are newest first. `comment` can be `null`. `author_id` is the
+reviewer's user id, so the frontend can tell which review is the signed-in
+user's own (for example, to disable "Helpful" on it). `author_name` is the
 reviewer's display name (the `name` they gave at sign-up), or `"Loop member"`
 if they never set one. The email address is never returned.
-If nobody has reviewed the place yet (or it isn't in our database), the
-response is still 200 with `"reviews": []`, `"review_count": 0`, and
-`"average_rating": null`.
 
 ---
 
@@ -174,6 +174,7 @@ Post a review. **Login required.** One review per user per place.
     "id": "4e91d616-...-uuid",
     "rating": 5,
     "comment": "Great spot",
+    "author_id": "3f1b1e2a-...-uuid",
     "author_name": "Maria D",
     "upvote_count": 0,
     "created_at": "2026-11-13T16:33:27+00:00"
