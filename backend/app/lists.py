@@ -127,12 +127,12 @@ def add_place(list_id):
                 400,
                 "place_required",
             )
-                db.session.add(place)
-                try:
-                    db.session.flush()
-                except SQLAlchemyError:
-                    db.session.rollback()
-                    return _error("Could not save the place.", 500, "server_error")
+        db.session.add(place)
+        try:
+            db.session.flush()
+        except SQLAlchemyError:
+            db.session.rollback()
+            return _error("Could not save the place.", 500, "server_error")
 
     already_saved = ListItem.query.filter_by(
         list_id=saved_list.id, place_id=place.id
@@ -151,7 +151,6 @@ def add_place(list_id):
         return _error("Could not save the place.", 500, "server_error")
 
     return jsonify({"list": _list_dict(saved_list, include_places=True)}), 201
-
 
 # DELETE /api/lists/<list_id>/places/<google_place_id>
 # 200 {"list": {...with places}}
