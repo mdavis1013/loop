@@ -116,6 +116,9 @@ function Explore() {
     }
 
     return (
+        <>
+            <NavBar />
+
             <main className="explore">
                 <h1 className="explore-title">Explore</h1>
 
@@ -200,6 +203,7 @@ function Explore() {
                     ))}
                 </div>
             </main>
+        </>
     );
 }
 

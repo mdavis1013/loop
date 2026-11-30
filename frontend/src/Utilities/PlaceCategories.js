@@ -95,5 +95,9 @@ export function getPlaceCategory(place) {
         }
     }
 
-    return 'other';
+    if (Object.hasOwn(CATEGORIES, place.category)) {
+        return place.category;
+    }
+
+    return classifyType(place.category) || 'other';
 }

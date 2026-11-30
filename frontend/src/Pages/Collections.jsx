@@ -16,6 +16,7 @@ function Collections() {
     const [selectedCollection, setSelectedCollection] = useState(null);
     const [collectionLoading, setCollectionLoading] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [newTitle, setNewTitle] = useState('');
 
     useEffect(() => {
         if (!token) return;
@@ -49,6 +50,46 @@ function Collections() {
 
         void loadCollections();
     }, [token]);
+
+    async function createCollection(event) {
+        event.preventDefault();
+
+        const title = newTitle.trim();
+
+        if (!title || busy) return;
+
+        setBusy(true);
+        setError('');
+
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/lists`,
+                {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ title })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to create collection');
+            }
+
+            const data = await response.json();
+
+            setCollections(previous => [...previous, data.list]);
+            setNewTitle('');
+        } catch {
+            setError('Unable to create collection.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+
 
     async function openCollection(collectionId) {
         setCollectionLoading(true);
@@ -180,6 +221,30 @@ function Collections() {
                 <p className="collections-subtitle">
                     Save your favorite spots and plan your next adventure.
                 </p>
+                {!selectedCollection && !loading && (
+                    <form
+                        className="collection-create-form"
+                        onSubmit={(event) => void createCollection(event)}
+                    >
+                        <input
+                            type="text"
+                            aria-label="Collection name"
+                            placeholder="New collection name..."
+                            value={newTitle}
+                            onChange={(event) => setNewTitle(event.target.value)}
+                            maxLength={100}
+                            disabled={busy || collectionLoading}
+                            required
+                        />
+
+                        <button
+                            type="submit"
+                            disabled={busy || collectionLoading || !newTitle.trim()}
+                        >
+                            + Create Collection
+                        </button>
+                    </form>
+                )}
 
                 {loading && <p>Loading collections...</p>}
 

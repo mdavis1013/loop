@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../Context/AuthorizationContext.jsx';
+import { getPlaceCategory } from '../Utilities/PlaceCategories';
 import './AddToCollection.css';
 
 const API_BASE_URL =
@@ -59,7 +60,8 @@ function AddToCollection({ place }) {
                         place: {
                             name: place.name,
                             address: place.address,
-                            location: place.location
+                            location: place.location,
+                            category: getPlaceCategory(place)
                         }
                     })
                 }

@@ -70,6 +70,7 @@ def _place_from_payload(google_place_id: str, info):
         address=info.get("address"),
         latitude=lat,
         longitude=lng,
+        category=info.get("category"),
     )
 
 
