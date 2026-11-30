@@ -1,4 +1,6 @@
 import { useLocation, useParams, Link } from 'react-router-dom';
+import { useState } from 'react';
+import PlaceReviews from '../Components/PlaceReviews';
 
 import {
     CATEGORIES,
@@ -12,6 +14,8 @@ function PlaceDetails() {
     const { state } = useLocation();
 
     const place = state?.place;
+
+    const [summary, setSummary] = useState(null);
 
     if (!place || String(place.id) !== placeId) {
         return (
@@ -65,15 +69,14 @@ function PlaceDetails() {
                 </p>
 
                 <div className="details-rating">
-                    {place.averageRating != null &&
-                        place.reviewCount > 0 ? (
-                            <p>
-                                ⭐ {Number(place.averageRating).toFixed(1)}
-                                {' '}({place.reviewCount} Loop reviews)
-                            </p>
-                        ) : (
-                            <p>No Loop reviews yet</p>
-                        )}
+                    {summary && summary.average != null && summary.count > 0 ? (
+                        <p>
+                            ⭐ {Number(summary.average).toFixed(1)}
+                            {' '}({summary.count} Loop {summary.count === 1 ? 'review' : 'reviews'})
+                        </p>
+                    ) : (
+                        <p>No Loop reviews yet</p>
+                    )}
                 </div>
 
                 <button
@@ -86,27 +89,16 @@ function PlaceDetails() {
 
             </section>
 
-            <section className="place-reviews">
-                <div className="reviews-heading">
-                    <h2>Community Reviews</h2>
+            <section className="place-about">
+                <h2>About this place</h2>
 
-                    <button
-                        className="write-review-button"
-                        type="button"
-                        disabled
-                    >
-                        + Write a Review
-                    </button>
-                </div>
-
-                <div className="empty-reviews">
-                    <span>☆</span>
-                    <h3>Be the first to review!</h3>
-                    <p>
-                        Share your experience with the Loop community.
-                    </p>
-                </div>
+                <p>
+                    {place.description ||
+                        `${place.name} is located at ${place.address}.`}
+                </p>
             </section>
+
+            <PlaceReviews place={place} onSummaryChange={setSummary} />
 
         </main>
     );
