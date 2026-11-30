@@ -21,6 +21,8 @@ function Collections() {
     useEffect(() => {
         if (!token) return;
 
+        let ignore = false;
+
         async function loadCollections() {
             setLoading(true);
             setError('');
@@ -40,15 +42,26 @@ function Collections() {
                 }
 
                 const data = await response.json();
-                setCollections(data.lists || []);
+
+                if (!ignore) {
+                    setCollections(data.lists || []);
+                }
             } catch {
-                setError('Unable to load your collections.');
+                if (!ignore) {
+                    setError('Unable to load your collections.');
+                }
             } finally {
-                setLoading(false);
+                if (!ignore) {
+                    setLoading(false);
+                }
             }
         }
 
         void loadCollections();
+
+        return () => {
+            ignore = true;
+        };
     }, [token]);
 
     async function createCollection(event) {
