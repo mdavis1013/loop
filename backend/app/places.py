@@ -4,10 +4,11 @@ Based on backend_flask.py, moved into a Blueprint so it runs
 inside create_app (flask run and the tests only use that factory).
 """
 import os
-
+import re
 import requests
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func
+
 
 from .extensions import cache, db
 from .models import Place, Review
@@ -247,3 +248,61 @@ def autocomplete_places():
     results = {"suggestions": [s for s in suggestions if s["text"]]}
     cache.set(cache_key, results)
     return jsonify(results)
+
+
+
+PLACE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,200}$")
+DETAILS_FIELD_MASK = ",".join([
+    "nationalPhoneNumber",
+    "websiteUri",
+    "regularOpeningHours.weekdayDescriptions",
+    "rating",
+    "userRatingCount",
+    "editorialSummary",
+    "googleMapsUri",
+])
+
+
+@places_bp.get("/<place_id>/details")
+def place_details(place_id):
+    if demo_status or not PLACE_ID_PATTERN.match(place_id):
+        return jsonify({"error": "not_found", "message": "No details for this place."}), 404
+
+    cache_key = "place_details:" + place_id
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return jsonify({"details": cached})
+
+    api_key = os.getenv("GOOGLE_PLACES_API_KEY")
+    if not api_key:
+        return jsonify({"error": "server_error", "message": "Places API key not set"}), 500
+
+    try:
+        resp = requests.get(
+            f"https://places.googleapis.com/v1/places/{place_id}",
+            headers={
+                "X-Goog-Api-Key": api_key,
+                "X-Goog-FieldMask": DETAILS_FIELD_MASK,
+            },
+            timeout=5,
+        )
+    except requests.RequestException:
+        return jsonify({"error": "bad_gateway", "message": "Place details lookup failed"}), 502
+
+    if resp.status_code == 404:
+        return jsonify({"error": "not_found", "message": "No details for this place."}), 404
+    if resp.status_code != 200:
+        return jsonify({"error": "bad_gateway", "message": "Place details lookup failed"}), 502
+
+    raw = resp.json()
+    details = {
+        "phone": raw.get("nationalPhoneNumber"),
+        "website": raw.get("websiteUri"),
+        "hours": (raw.get("regularOpeningHours") or {}).get("weekdayDescriptions") or [],
+        "googleRating": raw.get("rating"),
+        "googleRatingCount": raw.get("userRatingCount"),
+        "summary": (raw.get("editorialSummary") or {}).get("text"),
+        "mapsUrl": raw.get("googleMapsUri"),
+    }
+    cache.set(cache_key, details)
+    return jsonify({"details": details})
