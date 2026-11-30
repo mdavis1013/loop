@@ -1,4 +1,3 @@
-
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { useState } from 'react';
 import PlaceReviews from '../Components/PlaceReviews';
@@ -38,30 +37,33 @@ function PlaceDetails() {
                 ← Back to Explore
             </Link>
 
-            <div
-                className="place-hero"
-                style={{
-                    backgroundColor: `${category.color}20`
-                }}
-            >
-                <span className="place-hero-icon">
-                    {category.icon}
-                </span>
-            </div>
-
             <section className="place-information">
 
-                <span
-                    className="details-category"
-                    style={{
-                        color: category.color,
-                        backgroundColor: `${category.color}20`
-                    }}
-                >
-                    {category.label}
-                </span>
+                <div className="place-header">
+                    <div
+                        className="place-category-icon"
+                        style={{
+                            backgroundColor: `${category.color}20`,
+                            color: category.color
+                        }}
+                    >
+                        {category.icon}
+                    </div>
 
-                <h1>{place.name}</h1>
+                    <div className="place-header-text">
+                        <span
+                            className="details-category"
+                            style={{
+                                color: category.color,
+                                backgroundColor: `${category.color}20`
+                            }}
+                        >
+                            {category.label}
+                        </span>
+
+                        <h1>{place.name}</h1>
+                    </div>
+                </div>
 
                 <p className="details-address">
                     📍 {place.address}

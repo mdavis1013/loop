@@ -17,17 +17,52 @@
     text-decoration: underline;
 }
 
-.place-hero {
-    height: 240px;
-    border-radius: 20px;
+
+.place-header {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 24px;
+}
+
+.place-category-icon {
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+    border-radius: 22px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 28px;
+    font-size: 42px;
 }
 
-.place-hero-icon {
-    font-size: 80px;
+.place-header-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.place-header-text h1 {
+    font-size: 36px;
+    line-height: 1.2;
+    margin: 10px 0 0;
+    color: #26382e;
+}
+
+@media (max-width: 600px) {
+    .place-header {
+        gap: 14px;
+    }
+
+    .place-category-icon {
+        width: 70px;
+        height: 70px;
+        font-size: 30px;
+        border-radius: 16px;
+    }
+
+    .place-header-text h1 {
+        font-size: 26px;
+    }
 }
 
 .place-information {

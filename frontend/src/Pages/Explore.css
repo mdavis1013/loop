@@ -83,3 +83,59 @@
 .city-search-list li:hover {
     background: var(--color-border);
 }
+
+.category-filters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 24px 0 12px;
+}
+
+.category-filter {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border: 1px solid #d9e0d9;
+    border-radius: 24px;
+    background-color: white;
+    color: #455349;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.category-filter:hover {
+    border-color: var(--category-color, #35654b);
+    background-color: #f4f7f4;
+}
+
+.category-filter.active {
+    background-color: var(--category-color, #35654b);
+    border-color: var(--category-color, #35654b);
+    color: white;
+}
+
+.filter-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--category-color);
+}
+
+.category-filter.active .filter-dot {
+    background-color: white;
+}
+
+.filter-empty {
+    text-align: center;
+    color: #777;
+    padding: 16px;
+}
+
+.category-filter:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
