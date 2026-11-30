@@ -127,8 +127,12 @@ def add_place(list_id):
                 400,
                 "place_required",
             )
-        db.session.add(place)
-        db.session.flush()  # assigns place.id
+                db.session.add(place)
+                try:
+                    db.session.flush()
+                except SQLAlchemyError:
+                    db.session.rollback()
+                    return _error("Could not save the place.", 500, "server_error")
 
     already_saved = ListItem.query.filter_by(
         list_id=saved_list.id, place_id=place.id
