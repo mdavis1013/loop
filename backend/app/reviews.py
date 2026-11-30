@@ -46,7 +46,7 @@ def _review_dict(review: Review, upvote_count: int = 0) -> dict:
         "id": review.id,
         "rating": review.rating,
         "comment": review.comment,
-        "author_name": review.author.email.split("@")[0],
+        "author_name": review.author.name or "Loop member",
         "upvote_count": upvote_count,
         "created_at": review.created_at.isoformat(),
     }

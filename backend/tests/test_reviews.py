@@ -50,8 +50,11 @@ def client(app):
 
 # ----------------------------------------------------------------- helpers
 
-def signup(client, email="maria@test.com"):
-    res = client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+def signup(client, email="maria@test.com", name=None):
+    body = {"email": email, "password": PASSWORD}
+    if name:
+        body["name"] = name
+    res = client.post("/api/auth/register", json=body)
     return res.get_json()["token"]
 
 
@@ -87,10 +90,23 @@ def test_post_review_success_creates_place_and_review(client):
     assert Review.query.count() == 1
 
 
-def test_post_review_does_not_expose_email(client):
-    review = post_review(client, signup(client)).get_json()["review"]
-    assert review["author_name"] == "maria"
+def test_post_review_shows_name_and_not_email(client):
+    review = post_review(client, signup(client, name="Maria D")).get_json()["review"]
+    assert review["author_name"] == "Maria D"
     assert "@" not in str(review)
+
+def test_post_review_without_name_shows_generic_author(client):
+    review = post_review(client, signup(client)).get_json()["review"]
+    assert review["author_name"] == "Loop member"
+    assert "maria" not in str(review)
+
+def test_register_rejects_overlong_name(client):
+    res = client.post(
+        "/api/auth/register",
+        json={"email": "a@test.com", "password": PASSWORD, "name": "x" * 51},
+    )
+    assert res.status_code == 400
+    assert res.get_json()["error"] == "invalid_name"
 
 
 def test_post_review_comment_is_optional(client):
