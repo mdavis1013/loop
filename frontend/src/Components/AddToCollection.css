@@ -1,0 +1,64 @@
+.add-collection {
+    margin-top: 12px;
+}
+.collection-panel {
+    margin-top: 10px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 12px;
+    max-width: 380px;
+}
+.collection-options {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.collection-options button {
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border: 1px solid #d9e0d9;
+    border-radius: 8px;
+    background: #fff;
+    color: #26382e;
+    cursor: pointer;
+}
+.collection-options button:hover:not(:disabled) {
+    background: #f4f7f4;
+}
+.collection-options span {
+    color: #777;
+}
+.collection-new {
+    display: flex;
+    gap: 8px;
+}
+.collection-new input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #d9e0d9;
+    border-radius: 8px;
+}
+.collection-new button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--color-accent, #3f6349);
+    color: #fff;
+    cursor: pointer;
+}
+.collection-new button:disabled,
+.collection-options button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+.collection-message {
+    margin: 12px 0 0;
+    font-size: 0.9rem;
+    color: #455349;
+}

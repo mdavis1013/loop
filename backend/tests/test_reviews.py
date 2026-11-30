@@ -50,8 +50,11 @@ def client(app):
 
 # ----------------------------------------------------------------- helpers
 
-def signup(client, email="maria@test.com"):
-    res = client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+def signup(client, email="maria@test.com", name=None):
+    body = {"email": email, "password": PASSWORD}
+    if name:
+        body["name"] = name
+    res = client.post("/api/auth/register", json=body)
     return res.get_json()["token"]
 
 
@@ -87,10 +90,23 @@ def test_post_review_success_creates_place_and_review(client):
     assert Review.query.count() == 1
 
 
-def test_post_review_does_not_expose_email(client):
-    review = post_review(client, signup(client)).get_json()["review"]
-    assert review["author_name"] == "maria"
+def test_post_review_shows_name_and_not_email(client):
+    review = post_review(client, signup(client, name="Maria D")).get_json()["review"]
+    assert review["author_name"] == "Maria D"
     assert "@" not in str(review)
+
+def test_post_review_without_name_shows_generic_author(client):
+    review = post_review(client, signup(client)).get_json()["review"]
+    assert review["author_name"] == "Loop member"
+    assert "maria" not in str(review)
+
+def test_register_rejects_overlong_name(client):
+    res = client.post(
+        "/api/auth/register",
+        json={"email": "a@test.com", "password": PASSWORD, "name": "x" * 51},
+    )
+    assert res.status_code == 400
+    assert res.get_json()["error"] == "invalid_name"
 
 
 def test_post_review_comment_is_optional(client):
@@ -214,3 +230,23 @@ def test_upvote_own_review_returns_400(client):
     res = client.post(f"/api/reviews/{review_id}/upvote", headers=auth(author))
     assert res.status_code == 400
     assert res.get_json()["error"] == "own_review"
+
+def test_review_includes_author_id(client):
+    review = post_review(client, signup(client)).get_json()["review"]
+    assert review["author_id"] == Review.query.first().user_id
+    assert "@" not in str(review)
+
+    listed = client.get("/api/places/place-1/reviews").get_json()["reviews"][0]
+    assert listed["author_id"] == review["author_id"]
+
+def test_register_and_login_return_name(client):
+    res = client.post(
+        "/api/auth/register",
+        json={"email": "n@test.com", "password": PASSWORD, "name": "Maria D"},
+    )
+    assert res.get_json()["user"]["name"] == "Maria D"
+
+    res = client.post(
+        "/api/auth/login", json={"email": "n@test.com", "password": PASSWORD}
+    )
+    assert res.get_json()["user"]["name"] == "Maria D"
