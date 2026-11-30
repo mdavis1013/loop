@@ -230,3 +230,11 @@ def test_upvote_own_review_returns_400(client):
     res = client.post(f"/api/reviews/{review_id}/upvote", headers=auth(author))
     assert res.status_code == 400
     assert res.get_json()["error"] == "own_review"
+
+def test_review_includes_author_id(client):
+    review = post_review(client, signup(client)).get_json()["review"]
+    assert review["author_id"] == Review.query.first().user_id
+    assert "@" not in str(review)
+
+    listed = client.get("/api/places/place-1/reviews").get_json()["reviews"][0]
+    assert listed["author_id"] == review["author_id"]
