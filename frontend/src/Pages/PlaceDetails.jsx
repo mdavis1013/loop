@@ -1,4 +1,3 @@
-
 import { useLocation, useParams, Link } from 'react-router-dom';
 
 import {
@@ -33,30 +32,33 @@ function PlaceDetails() {
                 ← Back to Explore
             </Link>
 
-            <div
-                className="place-hero"
-                style={{
-                    backgroundColor: `${category.color}20`
-                }}
-            >
-                <span className="place-hero-icon">
-                    {category.icon}
-                </span>
-            </div>
-
             <section className="place-information">
 
-                <span
-                    className="details-category"
-                    style={{
-                        color: category.color,
-                        backgroundColor: `${category.color}20`
-                    }}
-                >
-                    {category.label}
-                </span>
+                <div className="place-header">
+                    <div
+                        className="place-category-icon"
+                        style={{
+                            backgroundColor: `${category.color}20`,
+                            color: category.color
+                        }}
+                    >
+                        {category.icon}
+                    </div>
 
-                <h1>{place.name}</h1>
+                    <div className="place-header-text">
+                        <span
+                            className="details-category"
+                            style={{
+                                color: category.color,
+                                backgroundColor: `${category.color}20`
+                            }}
+                        >
+                            {category.label}
+                        </span>
+
+                        <h1>{place.name}</h1>
+                    </div>
+                </div>
 
                 <p className="details-address">
                     📍 {place.address}
@@ -64,14 +66,14 @@ function PlaceDetails() {
 
                 <div className="details-rating">
                     {place.averageRating != null &&
-                     place.reviewCount > 0 ? (
-                        <p>
-                            ⭐ {Number(place.averageRating).toFixed(1)}
-                            {' '}({place.reviewCount} Loop reviews)
-                        </p>
-                    ) : (
-                        <p>No Loop reviews yet</p>
-                    )}
+                        place.reviewCount > 0 ? (
+                            <p>
+                                ⭐ {Number(place.averageRating).toFixed(1)}
+                                {' '}({place.reviewCount} Loop reviews)
+                            </p>
+                        ) : (
+                            <p>No Loop reviews yet</p>
+                        )}
                 </div>
 
                 <button
@@ -82,15 +84,6 @@ function PlaceDetails() {
                     + Add to Collection
                 </button>
 
-            </section>
-
-            <section className="place-about">
-                <h2>About this place</h2>
-
-                <p>
-                    {place.description ||
-                        `${place.name} is located at ${place.address}.`}
-                </p>
             </section>
 
             <section className="place-reviews">

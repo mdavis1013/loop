@@ -41,39 +41,58 @@ export const CATEGORIES = {
     }
 };
 
-export function getPlaceCategory(place) {
-    const primary = place.primaryType || '';
-    const types = [primary, ...(place.types || [])];
 
-    const matches = (...values) =>
-        values.some(value => types.includes(value));
+function classifyType(type) {
+    if (!type) return null;
 
-    if (matches('night_club', 'bar', 'pub', 'wine_bar')) {
+    if (['night_club', 'bar', 'pub', 'wine_bar'].includes(type)) {
         return 'nightlife';
     }
 
-    if (matches('coffee_shop', 'cafe', 'tea_house', 'bakery')) {
+    if (['coffee_shop', 'cafe', 'tea_house', 'bakery'].includes(type)) {
         return 'coffee';
     }
 
-    if (types.some(type => type.includes('restaurant'))) {
+    if (type.includes('restaurant') || type === 'bar_and_grill') {
         return 'restaurant';
     }
 
-    if (matches('park', 'national_park', 'garden', 'hiking_area', 'beach')) {
+    if (['park', 'city_park', 'national_park', 'garden',
+         'hiking_area', 'beach', 'botanical_garden'].includes(type)) {
         return 'nature';
     }
 
-    if (matches('movie_theater', 'bowling_alley', 'amusement_park', 'concert_hall')) {
+    if (['movie_theater', 'bowling_alley', 'amusement_park',
+         'concert_hall', 'performing_arts_theater'].includes(type)) {
         return 'entertainment';
     }
 
-    if (matches('museum', 'tourist_attraction', 'art_gallery', 'historical_landmark', 'zoo', 'aquarium')) {
+    if (['museum', 'tourist_attraction', 'art_gallery',
+         'historical_landmark', 'zoo', 'aquarium'].includes(type)) {
         return 'attraction';
     }
 
-    if (primary.endsWith('_store') || matches('shopping_mall', 'store', 'market')) {
+    if (type.endsWith('_store') ||
+        ['shopping_mall', 'store', 'market'].includes(type)) {
         return 'shopping';
+    }
+
+    return null;
+}
+
+export function getPlaceCategory(place) {
+    const primaryCategory = classifyType(place.primaryType);
+
+    if (primaryCategory) {
+        return primaryCategory;
+    }
+
+    for (const type of place.types || []) {
+        const category = classifyType(type);
+
+        if (category) {
+            return category;
+        }
     }
 
     return 'other';
