@@ -63,7 +63,7 @@ function classifyType(type) {
     }
 
     if (['movie_theater', 'bowling_alley', 'amusement_park',
-         'concert_hall', 'performing_arts_theater'].includes(type)) {
+         'concert_hall', 'performing_arts_theater', 'event_venue'].includes(type)) {
         return 'entertainment';
     }
 

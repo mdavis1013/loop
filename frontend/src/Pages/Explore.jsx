@@ -3,10 +3,7 @@ import PlacesMap from '../Components/PlacesMap';
 import { useState } from 'react';
 import './Explore.css';
 import CitySearch from '../Components/CitySearch';
-import {
-    CATEGORIES,
-    getPlaceCategory
-} from '../Utilities/PlaceCategories';
+import { CATEGORIES } from '../Utilities/PlaceCategories';
 
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
@@ -31,10 +28,6 @@ function Explore() {
     const [error, setError] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
 
-    const filteredPlaces = places.filter(place =>
-        selectedCategory === 'all' ||
-        getPlaceCategory(place) === selectedCategory
-    );
 
 
     async function fetchPlaces(selectedCity, category = 'all') {
@@ -151,14 +144,6 @@ function Explore() {
                     ))}
                 </div>
             )}
-
-            {!loading && places.length > 0 &&
-                filteredPlaces.length === 0 && (
-                    <p className="filter-empty">
-                        No places in this category among your search results.
-                    </p>
-                )
-            }
 
             {places.length > 0 && (
                 <PlacesMap places={filteredPlaces} />
