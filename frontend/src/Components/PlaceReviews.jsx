@@ -312,14 +312,18 @@ function PlaceReviews({ place, onSummaryChange }) {
 
                             <button
                                 type="button"
-                                className="review-upvote"
-                                disabled={
-                                    !token || upvoted.includes(review.id)
+                                className={
+                                    upvoted.includes(review.id)
+                                        ? 'review-upvote review-upvote-on'
+                                        : 'review-upvote'
                                 }
+                                disabled={!token || upvoted.includes(review.id)}
                                 title={
-                                    token
-                                        ? 'Mark this review as helpful'
-                                        : 'Log in to upvote'
+                                    !token
+                                        ? 'Log in to upvote'
+                                        : upvoted.includes(review.id)
+                                            ? 'You marked this as helpful'
+                                            : 'Mark this review as helpful'
                                 }
                                 onClick={() => void upvoteReview(review.id)}
                             >

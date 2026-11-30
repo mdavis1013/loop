@@ -1,5 +1,5 @@
 import PlacesMap from '../Components/PlacesMap';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './Explore.css';
 import CitySearch from '../Components/CitySearch';
 
@@ -25,6 +25,36 @@ function Explore() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+        // When coming back to this page, refresh the saved results so the
+        // Loop ratings are up to date (runs once, when the page loads)
+        useEffect(() => {
+            if (!citySearched || citySearched.length > 100) return undefined;
+
+            let ignore = false;
+
+            async function refreshSavedPlaces() {
+                try {
+                    const params = new URLSearchParams({
+                        query: `Things to do in ${citySearched}`
+                    });
+                    const response = await fetch(
+                        `${API_BASE_URL}/api/places/search?${params.toString()}`
+                    );
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (!ignore) setPlaces(data.places || []);
+                } catch {
+                    // keep showing the saved results if the refresh fails
+                }
+            }
+
+            void refreshSavedPlaces();
+            return () => { ignore = true; };
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, []);
+
+
+
     async function fetchPlaces(selectedCity) {
         if (!selectedCity.trim()) return;
 
@@ -48,8 +78,6 @@ function Explore() {
 
             const data = await response.json();
 
-            console.log('Places API response:', data);
-
             setPlaces(data.places || []);
 
             sessionStorage.setItem(
@@ -71,7 +99,7 @@ function Explore() {
 
     function handlingSearches(event) {
         event.preventDefault();
-        fetchPlaces(city.trim());
+        void fetchPlaces(city.trim());
     }
 
     return (

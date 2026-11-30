@@ -147,3 +147,10 @@
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+.review-upvote-on:disabled {
+    opacity: 1;
+    border-color: var(--color-accent, #3f6349);
+    background: #e8f0ea;
+    cursor: default;
+}
