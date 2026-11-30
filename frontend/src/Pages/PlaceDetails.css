@@ -170,3 +170,48 @@
         height: 180px;
     }
 }
+
+.details-google-rating {
+    font-size: 14px;
+    color: #777;
+    margin: 0 0 12px;
+}
+
+.details-facts {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 15px;
+}
+
+.details-facts a {
+    color: #35654b;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.details-facts a:hover {
+    text-decoration: underline;
+}
+
+.place-hours {
+    padding: 26px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.place-hours h2 {
+    font-size: 23px;
+    color: #26382e;
+    margin-bottom: 14px;
+}
+
+.place-hours ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    color: #666;
+    line-height: 1.9;
+}
