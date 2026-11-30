@@ -36,7 +36,7 @@ def _list_dict(saved_list, include_places=False):
     items = ListItem.query.filter_by(list_id=saved_list.id).all()
     data = {
         "id": saved_list.id,
-        "name": saved_list.name,
+        "title": saved_list.title,
         "place_count": len(items),
     }
     if include_places:
@@ -82,10 +82,16 @@ def create_list():
             f"Title must be at most {MAX_TITLE_LEN} characters.", 400, "invalid_name"
         )
     title = title.strip()
-    saved_list = SavedList(id = request.current_user.id, name = title)
+    saved_list = SavedList(user_id = request.current_user.id, title = title)
 
     db.session.add(saved_list)
-    db.session.commit()
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return _error("Could not save the list", 500, "server_error")
+
 
     return jsonify({"list": _list_dict(saved_list)}), 201
 
@@ -104,7 +110,7 @@ def get_my_lists():
 # GET /api/lists/<list_id>
 # 200 {"list": {id, name, place_count, places: [...]}}
 # 404 not_found: missing or not yours
-@lists_bp.get("/lists/<int:list_id>")
+@lists_bp.get("/lists/<list_id>")
 @token_required
 def get_list(list_id):
     saved_list = _get_own_list(list_id)
@@ -122,7 +128,7 @@ def get_list(list_id):
 # 404 not_found: list missing or not yours
 # 400 place_required: place is new and no place payload was sent (same rule as reviews)
 # 409 already_in_list: place is already in this list (catch IntegrityError, then rollback)
-@lists_bp.post("/lists/<int:list_id>/places")
+@lists_bp.post("/lists/<list_id>/places")
 @token_required
 def add_place(list_id):
     # TODO: find the Place by google_place_id, or create it the same way reviews.py does,
@@ -133,7 +139,7 @@ def add_place(list_id):
 # DELETE /api/lists/<list_id>/places/<google_place_id>
 # 200 {"list": {...with places}}
 # 404 not_found: list not yours, place unknown, or place not in this list
-@lists_bp.delete("/lists/<int:list_id>/places/<google_place_id>")
+@lists_bp.delete("/lists/<list_id>/places/<google_place_id>")
 @token_required
 def remove_place(list_id, google_place_id):
     # TODO
@@ -144,7 +150,7 @@ def remove_place(list_id, google_place_id):
 # 200 {"message": "deleted"}
 # 404 not_found: missing or not yours
 # Delete the list's ListItem rows first, then the list.
-@lists_bp.delete("/lists/<int:list_id>")
+@lists_bp.delete("/lists/<list_id>")
 @token_required
 def delete_list(list_id):
     # TODO
