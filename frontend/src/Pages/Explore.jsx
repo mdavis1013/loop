@@ -6,10 +6,22 @@ import CitySearch from '../Components/CitySearch';
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
 
+const SAVED_SEARCH_KEY = 'loop_last_search';
+
+function loadSavedSearch() {
+    try {
+        return JSON.parse(sessionStorage.getItem(SAVED_SEARCH_KEY)) || {};
+    } catch {
+        return {};
+    }
+}
+
 function Explore() {
-    const [city, setCity] = useState('');
-    const [citySearched, setCitySearched] = useState('');
-    const [places, setPlaces] = useState([]);
+    const [city, setCity] = useState(() => loadSavedSearch().city || '');
+    const [citySearched, setCitySearched] = useState(
+        () => loadSavedSearch().citySearched || ''
+    );
+    const [places, setPlaces] = useState(() => loadSavedSearch().places || []);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -39,6 +51,16 @@ function Explore() {
             console.log('Places API response:', data);
 
             setPlaces(data.places || []);
+
+            sessionStorage.setItem(
+            SAVED_SEARCH_KEY,
+            JSON.stringify({
+                city: selectedCity,
+                citySearched: selectedCity,
+                places: data.places || []
+            })
+        );
+
         } catch (err) {
             console.error(err);
             setError('Unable to retrieve places. Please try again.');

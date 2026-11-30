@@ -1,5 +1,7 @@
 
 import { useLocation, useParams, Link } from 'react-router-dom';
+import { useState } from 'react';
+import PlaceReviews from '../Components/PlaceReviews';
 
 import {
     CATEGORIES,
@@ -13,6 +15,8 @@ function PlaceDetails() {
     const { state } = useLocation();
 
     const place = state?.place;
+
+    const [summary, setSummary] = useState(null);
 
     if (!place || String(place.id) !== placeId) {
         return (
@@ -63,11 +67,10 @@ function PlaceDetails() {
                 </p>
 
                 <div className="details-rating">
-                    {place.averageRating != null &&
-                     place.reviewCount > 0 ? (
+                    {summary && summary.average != null && summary.count > 0 ? (
                         <p>
-                            ⭐ {Number(place.averageRating).toFixed(1)}
-                            {' '}({place.reviewCount} Loop reviews)
+                            ⭐ {Number(summary.average).toFixed(1)}
+                            {' '}({summary.count} Loop {summary.count === 1 ? 'review' : 'reviews'})
                         </p>
                     ) : (
                         <p>No Loop reviews yet</p>
@@ -93,27 +96,7 @@ function PlaceDetails() {
                 </p>
             </section>
 
-            <section className="place-reviews">
-                <div className="reviews-heading">
-                    <h2>Community Reviews</h2>
-
-                    <button
-                        className="write-review-button"
-                        type="button"
-                        disabled
-                    >
-                        + Write a Review
-                    </button>
-                </div>
-
-                <div className="empty-reviews">
-                    <span>☆</span>
-                    <h3>Be the first to review!</h3>
-                    <p>
-                        Share your experience with the Loop community.
-                    </p>
-                </div>
-            </section>
+            <PlaceReviews place={place} onSummaryChange={setSummary} />
 
         </main>
     );

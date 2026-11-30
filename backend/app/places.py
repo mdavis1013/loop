@@ -7,7 +7,10 @@ import os
 
 import requests
 from flask import Blueprint, jsonify, request
-from .extensions import cache
+from sqlalchemy import func
+
+from .extensions import cache, db
+from .models import Place, Review
 
 places_bp = Blueprint("places", __name__)
 
@@ -54,7 +57,7 @@ MOCK_PLACES = [
     },
     {
       "category": "Restaurant",
-      "displayName": "Cantina A\u00f1ejo",
+      "displayName": "Cantina Añejo",
       "formattedAddress": "1680 W University Ave Ste 10, Gainesville, FL 32603, USA",
       "id": "ChIJCWUjSeSj6IgRyfGXNw8Atdw",
       "location": {
@@ -108,7 +111,32 @@ MOCK_PLACES = [
         "establishment"
       ]
     }
-  ]
+]
+
+
+def _add_review_summaries(places):
+    """Attach Loop review stats to each place (not cached, so it stays fresh)."""
+    ids = [p["id"] for p in places if p.get("id")]
+    if not ids:
+        return places
+    rows = (
+        db.session.query(
+            Place.google_place_id, func.count(Review.id), func.avg(Review.rating)
+        )
+        .join(Review, Review.place_id == Place.id)
+        .filter(Place.google_place_id.in_(ids))
+        .group_by(Place.google_place_id)
+        .all()
+    )
+    stats = {gid: (count, float(avg)) for gid, count, avg in rows}
+    return [
+        {
+            **p,
+            "reviewCount": stats.get(p["id"], (0, None))[0],
+            "averageRating": stats.get(p["id"], (0, None))[1],
+        }
+        for p in places
+    ]
 
 
 @places_bp.get("/search")
@@ -118,10 +146,10 @@ def search_places():
         return jsonify({"error": "bad_request", "message": "Query required"}), 400
 
     if demo_status:
-        return jsonify({"places": [
+        return jsonify({"places": _add_review_summaries([
             {**p, "name": p["displayName"], "address": p["formattedAddress"]}
             for p in MOCK_PLACES
-        ]})
+        ])})
 
     base_query = " ".join(query.upper().split())
     cache_key = "places_search:" + base_query
@@ -129,7 +157,7 @@ def search_places():
 
     # returns stored request if query exists in cache
     if cache_val is not None:
-        return jsonify(cache_val)
+        return jsonify({"places": _add_review_summaries(cache_val["places"])})
 
     api_key = os.getenv("GOOGLE_PLACES_API_KEY")
     if not api_key:
@@ -175,7 +203,6 @@ def search_places():
         for p in resp.json().get("places", [])
     ]
 
-    # caching query results
-    results = {"places": places}
-    cache.set(cache_key, results)
-    return jsonify({"places": places})
+    # caching query results (without review stats, those are added fresh each time)
+    cache.set(cache_key, {"places": places})
+    return jsonify({"places": _add_review_summaries(places)})
