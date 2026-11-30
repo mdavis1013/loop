@@ -18,6 +18,7 @@ function NavBar() {
                 <Link to="/explore">Explore</Link>
                 {user ? (
                     <>
+                        <Link to="/collections">Collections</Link>
                         <Link to="/profile">{user.name || 'Profile'}</Link>
                         <button type="button" onClick={handleLogout}>Log out</button>
                     </>
