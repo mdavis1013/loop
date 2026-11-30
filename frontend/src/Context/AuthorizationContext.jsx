@@ -19,6 +19,7 @@ export function AuthorizationProvider({ children }) {
     );
 
     function login(authData) {
+        sessionStorage.removeItem('loop_last_search');
         localStorage.setItem('loop_token', authData.token);
         localStorage.setItem('loop_user', JSON.stringify(authData.user));
         setToken(authData.token);
@@ -26,6 +27,7 @@ export function AuthorizationProvider({ children }) {
     }
 
     function logout() {
+        sessionStorage.removeItem('loop_last_search');
         localStorage.removeItem('loop_token');
         localStorage.removeItem('loop_user');
         setToken(null);
