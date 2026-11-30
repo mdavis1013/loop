@@ -1,5 +1,5 @@
 import PlacesMap from '../Components/PlacesMap';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './Explore.css';
 import CitySearch from '../Components/CitySearch';
 
@@ -25,6 +25,32 @@ function Explore() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    useEffect(() => {
+        const saved = loadSavedSearch();
+        if (!saved.citySearched) return undefined;
+
+        let ignore = false;
+
+        async function refreshSavedPlaces() {
+            try {
+                const query = encodeURIComponent(
+                    `Things to do in ${saved.citySearched}`
+                );
+                const response = await fetch(
+                    `${API_BASE_URL}/api/places/search?query=${query}`
+                );
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!ignore) setPlaces(data.places || []);
+            } catch {
+                // keep showing the saved results if the refresh fails
+            }
+        }
+
+        void refreshSavedPlaces();
+        return () => { ignore = true; };
+    }, []);
+
     async function fetchPlaces(selectedCity) {
         if (!selectedCity.trim()) return;
 
@@ -47,8 +73,6 @@ function Explore() {
             }
 
             const data = await response.json();
-
-            console.log('Places API response:', data);
 
             setPlaces(data.places || []);
 
