@@ -8,6 +8,11 @@ const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
 
 const MAX_COMMENT_LENGTH = 2000;
+const MAX_REPLY_LENGTH = 1000;
+
+function isBusinessOwner(role) {
+    return String(role || '').toLowerCase().includes('business');
+}
 
 function StarRow({ value }) {
     return (
@@ -38,6 +43,11 @@ function PlaceReviews({ place, onSummaryChange }) {
 
     const [upvoted, setUpvoted] = useState([]);
     const [actionError, setActionError] = useState('');
+
+    const [replyOpenId, setReplyOpenId] = useState(null);
+    const [replyText, setReplyText] = useState('');
+    const [replyError, setReplyError] = useState('');
+    const [replying, setReplying] = useState(false);
 
     const reviewsUrl =
         `${API_BASE_URL}/api/places/${encodeURIComponent(place.id)}/reviews`;
@@ -175,6 +185,52 @@ function PlaceReviews({ place, onSummaryChange }) {
                     ? 'Issue connecting to the server.'
                     : err.message
             );
+        }
+    }
+
+    async function submitReply(reviewId) {
+        const body = replyText.trim();
+        if (!body) {
+            setReplyError('Write a reply first.');
+            return;
+        }
+
+        setReplying(true);
+        setReplyError('');
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/reviews/${encodeURIComponent(reviewId)}/replies`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ body })
+                }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || 'Could not post your reply.');
+            }
+
+            setReviews((current) =>
+                current.map((review) =>
+                    review.id === reviewId
+                        ? { ...review, replies: [...(review.replies || []), data.reply] }
+                        : review
+                )
+            );
+            setReplyOpenId(null);
+            setReplyText('');
+        } catch (err) {
+            setReplyError(
+                err instanceof TypeError
+                    ? 'Issue connecting to the server.'
+                    : err.message
+            );
+        } finally {
+            setReplying(false);
         }
     }
 
@@ -329,6 +385,87 @@ function PlaceReviews({ place, onSummaryChange }) {
                             >
                                 👍 Helpful ({review.upvote_count || 0})
                             </button>
+
+                            {token && replyOpenId !== review.id && (
+                                <button
+                                    type="button"
+                                    className="review-reply-button"
+                                    onClick={() => {
+                                        setReplyOpenId(review.id);
+                                        setReplyText('');
+                                        setReplyError('');
+                                    }}
+                                >
+                                    Reply
+                                </button>
+                            )}
+
+                            {(review.replies || []).length > 0 && (
+                                <ul className="review-replies">
+                                    {review.replies.map((reply) => (
+                                        <li key={reply.id} className="review-reply">
+                                            <div className="review-top">
+                                                <span className="review-author">
+                                                    {reply.author_name}
+                                                </span>
+                                                {isBusinessOwner(reply.author_role) && (
+                                                    <span className="review-owner-badge">
+                                                        Business Owner
+                                                    </span>
+                                                )}
+                                                <span className="review-date">
+                                                    {new Date(
+                                                        reply.created_at
+                                                    ).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                            <p className="review-comment">{reply.body}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {replyOpenId === review.id && (
+                                <form
+                                    className="reply-form"
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        void submitReply(review.id);
+                                    }}
+                                >
+                                    <textarea
+                                        className="review-textarea"
+                                        placeholder="Write a reply"
+                                        value={replyText}
+                                        maxLength={MAX_REPLY_LENGTH}
+                                        rows={3}
+                                        onChange={(event) =>
+                                            setReplyText(event.target.value)
+                                        }
+                                    />
+                                    {replyError && (
+                                        <p className="review-error" role="alert">
+                                            {replyError}
+                                        </p>
+                                    )}
+                                    <div className="review-form-actions">
+                                        <button
+                                            type="submit"
+                                            className="review-submit"
+                                            disabled={replying}
+                                        >
+                                            {replying ? 'Posting...' : 'Post reply'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="review-cancel"
+                                            onClick={() => setReplyOpenId(null)}
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
                         </li>
                     ))}
                 </ul>

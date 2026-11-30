@@ -106,9 +106,9 @@ interceptor:
 **Frontend integration note:** store the `token` (e.g. in memory + refresh
 via a silent re-login, or localStorage if the team decides that's
 acceptable for this project's threat model) and attach it to every request
-to a protected route. Reviews and upvotes are documented below; saved lists
-will be added when they land. All protected routes return the 401 shape above
-when the token is bad.
+to a protected route. Reviews, upvotes and replies are documented below; saved
+lists will be added when they land. All protected routes return the 401 shape
+above when the token is bad.
 
 ---
 
@@ -128,6 +128,17 @@ List the reviews for a place. No login required. `<google_place_id>` is the
       "author_id": "3f1b1e2a-...-uuid",
       "author_name": "Maria D",
       "upvote_count": 2,
+      "replies": [
+        {
+          "id": "9c1f0a77-...-uuid",
+          "review_id": "4e91d616-...-uuid",
+          "body": "Thanks for sharing!",
+          "author_id": "7a2d5c10-...-uuid",
+          "author_name": "Cafe Owner",
+          "author_role": "business_owner",
+          "created_at": "2026-11-30T17:40:00+00:00"
+        }
+      ],
       "created_at": "2026-11-13T16:33:27+00:00"
     }
   ],
@@ -141,6 +152,8 @@ reviewer's user id, so the frontend can tell which review is the signed-in
 user's own (for example, to disable "Helpful" on it). `author_name` is the
 reviewer's display name (the `name` they gave at sign-up), or `"Loop member"`
 if they never set one. The email address is never returned.
+
+Each review includes its `replies`, oldest first (an empty list if there are none).
 
 ---
 
@@ -177,6 +190,7 @@ Post a review. **Login required.** One review per user per place.
     "author_id": "3f1b1e2a-...-uuid",
     "author_name": "Maria D",
     "upvote_count": 0,
+    "replies": [],
     "created_at": "2026-11-13T16:33:27+00:00"
   }
 }
@@ -209,6 +223,45 @@ Upvote a review. **Login required.** No request body.
 | 401 | `unauthorized` / `token_expired` / `invalid_token` | see "Authenticated requests" |
 | 404 | `not_found` | no review with that id |
 | 409 | `already_upvoted` | this user already upvoted this review |
+
+---
+
+## `POST /api/reviews/<review_id>/replies`
+
+Reply to a review. **Login required.** Any member or business owner can reply.
+
+**Request**
+```json
+{ "body": "Thanks for sharing!" }
+```
+
+`body` is required: text, 1 to 1000 characters (leading and trailing spaces are trimmed).
+
+**Success: 201 Created**
+```json
+{
+  "reply": {
+    "id": "9c1f0a77-...-uuid",
+    "review_id": "4e91d616-...-uuid",
+    "body": "Thanks for sharing!",
+    "author_id": "7a2d5c10-...-uuid",
+    "author_name": "Cafe Owner",
+    "author_role": "business_owner",
+    "created_at": "2026-11-30T17:40:00+00:00"
+  }
+}
+```
+
+`author_role` is `member` or `business_owner`, so the frontend can show a badge.
+The email address is never returned.
+
+**Errors**
+| Status | error code | when |
+|---|---|---|
+| 400 | `invalid_reply` | body missing, not text, blank, or longer than 1000 characters |
+| 401 | `unauthorized` / `token_expired` / `invalid_token` | see "Authenticated requests" |
+| 404 | `not_found` | no review with that id |
+| 500 | `server_error` | the reply could not be saved |
 
 ---
 
