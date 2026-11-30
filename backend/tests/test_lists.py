@@ -4,60 +4,16 @@ Tests for the saved lists API (collections).
 Run from the backend/ folder with the venv active:
     python -m pytest -v tests/test_lists.py
 
-Uses the SEPARATE test database (never the shared Supabase one).
+Reuses the app/client fixtures and helpers from test_reviews.py, which use
+the SEPARATE test database (never the shared Supabase one).
 """
-import os
-
-# Must be set BEFORE the app is created so the engine binds to the test DB.
-os.environ["DATABASE_URL"] = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql+psycopg2://loop_user@localhost:5432/loop_test"
-)
-
 import pytest
 
-from app import create_app
-from app.extensions import db
 from app.models import ListItem, Place, SavedList
-
-PASSWORD = "Pass1234!"
-PLACE = {
-    "name": "Test Cafe",
-    "address": "1 Main St",
-    "location": {"lat": 29.65, "lng": -82.32},
-}
-
-
-@pytest.fixture(scope="module")
-def app():
-    app = create_app()
-    app.config["TESTING"] = True
-
-    # Safety net: refuse to wipe anything that isn't clearly a test database.
-    uri = str(app.config["SQLALCHEMY_DATABASE_URI"])
-    assert "test" in uri, f"Refusing to run tests against non-test DB: {uri}"
-    return app
-
-
-@pytest.fixture()
-def client(app):
-    with app.app_context():
-        db.drop_all()
-        db.create_all()
-        yield app.test_client()
-        db.session.remove()
-        db.drop_all()
+from tests.test_reviews import PLACE, app, auth, client, signup  # noqa: F401
 
 
 # ----------------------------------------------------------------- helpers
-
-def signup(client, email="maria@test.com"):
-    res = client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
-    return res.get_json()["token"]
-
-
-def auth(token):
-    return {"Authorization": f"Bearer {token}"}
-
 
 def make_list(client, token, title="Date night"):
     return client.post("/api/lists", json={"title": title}, headers=auth(token))
