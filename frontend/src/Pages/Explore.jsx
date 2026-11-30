@@ -2,6 +2,7 @@ import PlacesMap from '../Components/PlacesMap';
 import { useEffect, useState } from 'react';
 import './Explore.css';
 import CitySearch from '../Components/CitySearch';
+import NavBar from '../Components/NavBar.jsx';
 
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
@@ -103,7 +104,10 @@ function Explore() {
     }
 
     return (
+    <>
+        <NavBar />
         <main className="explore">
+            
             <h1 className="explore-title">Explore</h1>
 
             <p className="explore-subtitle">
@@ -154,6 +158,7 @@ function Explore() {
                 ))}
             </div>
         </main>
+    </>
     );
 }
 
