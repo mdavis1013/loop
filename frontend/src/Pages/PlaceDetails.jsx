@@ -3,6 +3,7 @@ import { useLocation, useParams, Link } from 'react-router-dom';
 import { useState } from 'react';
 import PlaceReviews from '../Components/PlaceReviews';
 import NavBar from '../Components/NavBar.jsx';
+import AddToCollection from '../Components/AddToCollection';
 
 import {
     CATEGORIES,
@@ -78,13 +79,8 @@ function PlaceDetails() {
                     )}
                 </div>
 
-                <button
-                    className="add-collection-button"
-                    type="button"
-                    disabled
-                >
-                    + Add to Collection
-                </button>
+                <AddToCollection place={place} />
+
 
             </section>
 
