@@ -238,3 +238,15 @@ def test_review_includes_author_id(client):
 
     listed = client.get("/api/places/place-1/reviews").get_json()["reviews"][0]
     assert listed["author_id"] == review["author_id"]
+
+def test_register_and_login_return_name(client):
+    res = client.post(
+        "/api/auth/register",
+        json={"email": "n@test.com", "password": PASSWORD, "name": "Maria D"},
+    )
+    assert res.get_json()["user"]["name"] == "Maria D"
+
+    res = client.post(
+        "/api/auth/login", json={"email": "n@test.com", "password": PASSWORD}
+    )
+    assert res.get_json()["user"]["name"] == "Maria D"
