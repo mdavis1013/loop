@@ -178,7 +178,7 @@ def search_places():
                     "places.types"
                 ),
             },
-            json={"textQuery": query, "maxResultCount": 5},
+            json={"textQuery": query, "pageSize": 20},
             timeout=5,
         )
         resp.raise_for_status()
@@ -206,3 +206,44 @@ def search_places():
     # caching query results (without review stats, those are added fresh each time)
     cache.set(cache_key, {"places": places})
     return jsonify({"places": _add_review_summaries(places)})
+
+@places_bp.get("/autocomplete")
+def autocomplete_places():
+    text = " ".join((request.args.get("input") or "").split())
+    if len(text) < 2:
+        return jsonify({"suggestions": []})
+
+    cache_key = "places_autocomplete:" + text.lower()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return jsonify(cached)
+
+    api_key = os.getenv("GOOGLE_PLACES_API_KEY")
+    if not api_key:
+        return jsonify({"error": "server_error", "message": "Places API key not set"}), 500
+
+    try:
+        resp = requests.post(
+            "https://places.googleapis.com/v1/places:autocomplete",
+            headers={"X-Goog-Api-Key": api_key},
+            json={"input": text, "includedPrimaryTypes": ["(cities)"]},
+            timeout=5,
+        )
+        resp.raise_for_status()
+    except requests.RequestException:
+        return jsonify({"error": "bad_gateway", "message": "Autocomplete lookup failed"}), 502
+
+    suggestions = []
+    for item in resp.json().get("suggestions", []):
+        prediction = item.get("placePrediction") or {}
+        formatted = prediction.get("structuredFormat") or {}
+        suggestions.append({
+            "id": prediction.get("placeId"),
+            "text": (prediction.get("text") or {}).get("text"),
+            "main": (formatted.get("mainText") or {}).get("text"),
+            "secondary": (formatted.get("secondaryText") or {}).get("text"),
+        })
+
+    results = {"suggestions": [s for s in suggestions if s["text"]]}
+    cache.set(cache_key, results)
+    return jsonify(results)
