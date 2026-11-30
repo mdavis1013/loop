@@ -25,31 +25,35 @@ function Explore() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        const saved = loadSavedSearch();
-        if (!saved.citySearched) return undefined;
+        // When coming back to this page, refresh the saved results so the
+        // Loop ratings are up to date (runs once, when the page loads)
+        useEffect(() => {
+            if (!citySearched || citySearched.length > 100) return undefined;
 
-        let ignore = false;
+            let ignore = false;
 
-        async function refreshSavedPlaces() {
-            try {
-                const query = encodeURIComponent(
-                    `Things to do in ${saved.citySearched}`
-                );
-                const response = await fetch(
-                    `${API_BASE_URL}/api/places/search?query=${query}`
-                );
-                if (!response.ok) return;
-                const data = await response.json();
-                if (!ignore) setPlaces(data.places || []);
-            } catch {
-                // keep showing the saved results if the refresh fails
+            async function refreshSavedPlaces() {
+                try {
+                    const params = new URLSearchParams({
+                        query: `Things to do in ${citySearched}`
+                    });
+                    const response = await fetch(
+                        `${API_BASE_URL}/api/places/search?${params.toString()}`
+                    );
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (!ignore) setPlaces(data.places || []);
+                } catch {
+                    // keep showing the saved results if the refresh fails
+                }
             }
-        }
 
-        void refreshSavedPlaces();
-        return () => { ignore = true; };
-    }, []);
+            void refreshSavedPlaces();
+            return () => { ignore = true; };
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, []);
+
+
 
     async function fetchPlaces(selectedCity) {
         if (!selectedCity.trim()) return;
@@ -95,7 +99,7 @@ function Explore() {
 
     function handlingSearches(event) {
         event.preventDefault();
-        fetchPlaces(city.trim());
+        void fetchPlaces(city.trim());
     }
 
     return (
