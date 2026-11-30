@@ -1,31 +1,14 @@
 """
-TEMPLATE for backend/app/lists.py (saved lists / "Add to Collection").
-
-How to use: fill in every TODO by copying the matching piece from backend/app/reviews.py.
-The structure, status codes, and error codes below are the spec, so keep them as written.
-
-Check backend/app/models.py first. The names below are assumptions:
-    SavedList: id, user_id, title
-    ListItem:  id, list_id, place   (unique on list_id + place_id)
-    Place:     id, google_place_id, name, address, latitude, longitude, category
-If a column is named differently, use the real name.
-
-Register it in backend/app/__init__.py next to reviews_bp:
-    from .lists import lists_bp
-    app.register_blueprint(lists_bp, url_prefix="/api")
+Saved lists ("collections"): create, list, view, add/remove places, delete.
+All routes need a login, and a user can only see and change their own lists.
 """
 from flask import Blueprint, jsonify, request
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from .auth import token_required
 from .extensions import db
 from .models import ListItem, Place, SavedList
 from .reviews import _error, _place_from_payload
-
-# TODO: reuse the helpers from reviews.py instead of rewriting them.
-# Either import them (from .reviews import _error, _place_from_payload)
-# or copy them over. _place_from_payload creates the Place row on first use
-# from the request's "place" payload.
 
 lists_bp = Blueprint("lists", __name__)
 MAX_TITLE_LEN = 100
@@ -71,7 +54,6 @@ def _get_own_list(list_id):
 def create_list():
     data = request.get_json(silent = True) or {}
     title = data.get("title")
-
     #title validation
     if not isinstance(title, str):
         return _error("Name is not a string", 400, "invalid_name")
@@ -83,32 +65,28 @@ def create_list():
         )
     title = title.strip()
     saved_list = SavedList(user_id = request.current_user.id, title = title)
-
     db.session.add(saved_list)
-
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
         return _error("Could not save the list", 500, "server_error")
-
-
     return jsonify({"list": _list_dict(saved_list)}), 201
 
 
 # GET /api/lists
-# 200 {"lists": [{id, name, place_count}, ...]}  (only the current user's)
+# 200 {"lists": [{id, title, place_count}, ...]}  (only the current user's)
 @lists_bp.get("/lists")
 @token_required
 def get_my_lists():
     saved_lists = SavedList.query.filter_by(user_id = request.current_user.id).all()
-
     return jsonify({
         "lists": [_list_dict(saved_list) for saved_list in saved_lists]
     }), 200
 
+
 # GET /api/lists/<list_id>
-# 200 {"list": {id, name, place_count, places: [...]}}
+# 200 {"list": {id, title, place_count, places: [...]}}
 # 404 not_found: missing or not yours
 @lists_bp.get("/lists/<list_id>")
 @token_required
@@ -116,7 +94,6 @@ def get_list(list_id):
     saved_list = _get_own_list(list_id)
     if saved_list is None:
         return _error("List missing or not yours.", 404, "not_found")
-
     return jsonify({
         "list": _list_dict(saved_list, include_places = True)
     }), 200
@@ -127,13 +104,49 @@ def get_list(list_id):
 # 201 {"list": {...with places}}
 # 404 not_found: list missing or not yours
 # 400 place_required: place is new and no place payload was sent (same rule as reviews)
-# 409 already_in_list: place is already in this list (catch IntegrityError, then rollback)
+# 409 already_in_list: place is already in this list
 @lists_bp.post("/lists/<list_id>/places")
 @token_required
 def add_place(list_id):
-    # TODO: find the Place by google_place_id, or create it the same way reviews.py does,
-    # then add ListItem(list_id=..., place_id=...)
-    return _error("Not implemented yet", 501, "not_implemented")
+    saved_list = _get_own_list(list_id)
+    if saved_list is None:
+        return _error("List missing or not yours.", 404, "not_found")
+
+    data = request.get_json(silent=True) or {}
+    google_place_id = data.get("google_place_id")
+    if not isinstance(google_place_id, str) or not google_place_id.strip():
+        return _error("google_place_id is required.", 400, "place_required")
+    google_place_id = google_place_id.strip()
+
+    place = Place.query.filter_by(google_place_id=google_place_id).first()
+    if place is None:
+        place = _place_from_payload(google_place_id, data.get("place"))
+        if place is None:
+            return _error(
+                "Place details are required the first time a place is saved.",
+                400,
+                "place_required",
+            )
+        db.session.add(place)
+        db.session.flush()  # assigns place.id
+
+    already_saved = ListItem.query.filter_by(
+        list_id=saved_list.id, place_id=place.id
+    ).first()
+    if already_saved is not None:
+        return _error("This place is already in the list.", 409, "already_in_list")
+
+    db.session.add(ListItem(list_id=saved_list.id, place_id=place.id))
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return _error("This place is already in the list.", 409, "already_in_list")
+    except SQLAlchemyError:
+        db.session.rollback()
+        return _error("Could not save the place.", 500, "server_error")
+
+    return jsonify({"list": _list_dict(saved_list, include_places=True)}), 201
 
 
 # DELETE /api/lists/<list_id>/places/<google_place_id>
@@ -142,32 +155,45 @@ def add_place(list_id):
 @lists_bp.delete("/lists/<list_id>/places/<google_place_id>")
 @token_required
 def remove_place(list_id, google_place_id):
-    # TODO
-    return _error("Not implemented yet", 501, "not_implemented")
+    saved_list = _get_own_list(list_id)
+    if saved_list is None:
+        return _error("List missing or not yours.", 404, "not_found")
+
+    place = Place.query.filter_by(google_place_id=google_place_id).first()
+    item = None
+    if place is not None:
+        item = ListItem.query.filter_by(
+            list_id=saved_list.id, place_id=place.id
+        ).first()
+    if item is None:
+        return _error("That place is not in this list.", 404, "not_found")
+
+    db.session.delete(item)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return _error("Could not remove the place.", 500, "server_error")
+
+    return jsonify({"list": _list_dict(saved_list, include_places=True)}), 200
 
 
 # DELETE /api/lists/<list_id>
 # 200 {"message": "deleted"}
 # 404 not_found: missing or not yours
-# Delete the list's ListItem rows first, then the list.
+# The list's items are deleted with it (cascade on SavedList.items).
 @lists_bp.delete("/lists/<list_id>")
 @token_required
 def delete_list(list_id):
-    # TODO
-    return _error("Not implemented yet", 501, "not_implemented")
+    saved_list = _get_own_list(list_id)
+    if saved_list is None:
+        return _error("List missing or not yours.", 404, "not_found")
 
+    db.session.delete(saved_list)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return _error("Could not delete the list.", 500, "server_error")
 
-# ----------------------------------------------------------------------
-# TESTS to write in backend/tests/test_lists.py (copy test_reviews.py's
-# app/client fixtures and the signup/auth helpers):
-#  - every route returns 401 without a token
-#  - create list: success, blank name 400, name over 100 chars 400
-#  - get my lists: only returns the current user's lists, with place_count
-#  - get one list: 404 for a missing list, 404 for someone else's list
-#  - add place: 201 creates the Place on first use, 409 on duplicate,
-#    400 place_required, 404 for someone else's list
-#  - remove place: success, 404 when the place isn't in the list
-#  - delete list: success, 404 for someone else's list, and the list's
-#    places are gone afterwards
-#  - the same place can be in two different lists
-# ----------------------------------------------------------------------
+    return jsonify({"message": "deleted"}), 200
