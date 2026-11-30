@@ -23,6 +23,7 @@ from .models import User, VALID_ROLES, ROLE_MEMBER
 auth_bp = Blueprint("auth", __name__)
 
 MIN_PASSWORD_LENGTH = 8
+MAX_NAME_LENGTH = 50
 
 
 def _error(message: str, status: int, code: str = "bad_request"):
@@ -128,9 +129,16 @@ def register():
         )
     role = role.strip().lower()
 
-    password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
-    user = User(email=email, password_hash=password_hash, role=role)
+    name = data.get("name")
+    if name is not None:
+        if not isinstance(name, str) or len(name.strip()) > MAX_NAME_LENGTH:
+            return _error(
+                f"Name must be text up to {MAX_NAME_LENGTH} characters.", 400, "invalid_name"
+            )
+        name = name.strip() or None
 
+    password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
+    user = User(email=email, name=name, password_hash=password_hash, role=role)
     db.session.add(user)
     try:
         db.session.commit()
