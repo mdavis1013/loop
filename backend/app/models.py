@@ -224,3 +224,19 @@ class ReviewUpvote(db.Model):
 
     def __repr__(self) -> str:
         return f"<ReviewUpvote user={self.user_id} review={self.review_id}>"
+
+class ReviewReply(db.Model):
+    """A reply to a review. Any logged-in user can reply (peer-to-peer)."""
+    __tablename__ = "review_replies"
+
+    id = db.Column(db.String(36), primary_key=True, default=_uuid)
+    review_id = db.Column(
+        db.String(36), db.ForeignKey("reviews.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id = db.Column(
+        db.String(36), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    body = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=_now, nullable=False)
+
+    author = db.relationship("User")

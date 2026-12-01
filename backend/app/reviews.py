@@ -5,19 +5,20 @@ Endpoints (all under /api):
   GET  /places/<google_place_id>/reviews   -> 200 {reviews, review_count, average_rating}
   POST /places/<google_place_id>/reviews   -> 201 {review}   (login required)
   POST /reviews/<review_id>/upvote         -> 200 {upvote_count} (login required)
+  POST /reviews/<review_id>/replies        -> 201 {reply} (login required)
 """
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from .models import Place, Review, ReviewReply, ReviewUpvote
 
 from .auth import token_required
 from .extensions import db
-from .models import Place, Review, ReviewUpvote
 
 reviews_bp = Blueprint("reviews", __name__)
 
 MAX_COMMENT_LENGTH = 2000
-
+MAX_REPLY_LENGTH = 1000
 
 def _error(message: str, status: int, code: str = "bad_request"):
     return jsonify({"error": code, "message": message}), status
@@ -39,9 +40,36 @@ def _upvote_counts(review_ids: list) -> dict:
     )
     return dict(rows)
 
+def _reply_dict(reply: ReviewReply) -> dict:
+    role = reply.author.role
+    return {
+        "id": reply.id,
+        "review_id": reply.review_id,
+        "body": reply.body,
+        "author_id": reply.user_id,
+        "author_name": reply.author.name or "Loop member",
+        "author_role": getattr(role, "value", role),
+        "created_at": reply.created_at.isoformat(),
+    }
 
-def _review_dict(review: Review, upvote_count: int = 0) -> dict:
-    # Public shape: never expose the full email, only the part before the "@".
+
+def _replies_by_review(review_ids: list) -> dict:
+    """{review_id: [reply, ...]} oldest first, in one query."""
+    if not review_ids:
+        return {}
+    replies = (
+        ReviewReply.query.filter(ReviewReply.review_id.in_(review_ids))
+        .order_by(ReviewReply.created_at.asc())
+        .all()
+    )
+    grouped = {}
+    for reply in replies:
+        grouped.setdefault(reply.review_id, []).append(reply)
+    return grouped
+
+
+def _review_dict(review: Review, upvote_count: int = 0, replies=None) -> dict:
+    # Public shape: never expose the full email, only the display name.
     return {
         "id": review.id,
         "rating": review.rating,
@@ -49,6 +77,7 @@ def _review_dict(review: Review, upvote_count: int = 0) -> dict:
         "author_name": review.author.name or "Loop member",
         "author_id": review.user_id,
         "upvote_count": upvote_count,
+        "replies": [_reply_dict(r) for r in (replies or [])],
         "created_at": review.created_at.isoformat(),
     }
 
@@ -86,9 +115,10 @@ def list_reviews(google_place_id):
         .all()
     )
     counts = _upvote_counts([r.id for r in reviews])
+    replies = _replies_by_review([r.id for r in reviews])
     average = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else None
     return jsonify({
-        "reviews": [_review_dict(r, counts.get(r.id, 0)) for r in reviews],
+        "reviews": [_review_dict(r, counts.get(r.id, 0), replies.get(r.id)) for r in reviews],
         "review_count": len(reviews),
         "average_rating": average,
     }), 200
@@ -157,3 +187,32 @@ def upvote_review(review_id):
 
     count = _upvote_counts([review.id]).get(review.id, 0)
     return jsonify({"upvote_count": count}), 200
+
+@reviews_bp.post("/reviews/<review_id>/replies")
+@token_required
+def create_reply(review_id):
+    review = db.session.get(Review, review_id)
+    if review is None:
+        return _error("Review not found.", 404, "not_found")
+
+    data = request.get_json(silent=True) or {}
+    body = data.get("body")
+    if not isinstance(body, str) or not body.strip():
+        return _error("Reply can't be empty.", 400, "invalid_reply")
+    body = body.strip()
+    if len(body) > MAX_REPLY_LENGTH:
+        return _error(
+            f"Reply must be at most {MAX_REPLY_LENGTH} characters.", 400, "invalid_reply"
+        )
+
+    reply = ReviewReply(
+        review_id=review.id, user_id=request.current_user.id, body=body
+    )
+    db.session.add(reply)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return _error("Could not save the reply.", 500, "server_error")
+
+    return jsonify({"reply": _reply_dict(reply)}), 201

@@ -154,3 +154,36 @@
     background: #e8f0ea;
     cursor: default;
 }
+
+.review-replies {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0 0 0 1rem;
+    border-left: 3px solid #e3d9ca;
+}
+
+.review-reply {
+    margin-bottom: 0.75rem;
+}
+
+.review-owner-badge {
+    background: #3f6349;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+}
+
+.review-reply-button {
+    background: none;
+    border: none;
+    color: #7a5236;
+    cursor: pointer;
+    margin-left: 0.75rem;
+    font-weight: 600;
+}
+
+.reply-form {
+    margin-top: 0.75rem;
+}
