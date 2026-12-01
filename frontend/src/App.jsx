@@ -7,6 +7,7 @@ import OptionNotFound from './Pages/OptionNotFound.jsx'
 import PlaceDetails from './Pages/PlaceDetails.jsx'
 import Profile from './Pages/Profile.jsx'
 import Home from './Pages/Home.jsx';
+import Collections from './Pages/Collections.jsx';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
     <Route path="/map" element={<MapInfo />} />
     <Route path="/place/:placeId" element={<PlaceDetails />} />
     <Route path="/profile" element={<Profile />} />
+    <Route path="/collections" element={<Collections />} />
     <Route path="*" element={<OptionNotFound />} />
   </Routes>
   )
