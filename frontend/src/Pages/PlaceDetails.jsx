@@ -21,11 +21,18 @@ function PlaceDetails() {
 
     if (!place || String(place.id) !== placeId) {
         return (
-            <main className="place-details">
-                <h2>Place information unavailable</h2>
-                <p>Return to Explore to select a location.</p>
-                <Link to="/explore">← Back to Explore</Link>
-            </main>
+            <>
+                <NavBar />
+
+                <main className="place-details">
+                    <h2>Place information unavailable</h2>
+                    <p>Return to Explore to select a location.</p>
+
+                    <Link to="/explore">
+                        ← Back to Explore
+                    </Link>
+                </main>
+            </>
         );
     }
 
@@ -41,7 +48,6 @@ function PlaceDetails() {
                 </Link>
 
                 <section className="place-information">
-
                     <div className="place-header">
                         <div
                             className="place-category-icon"
@@ -76,7 +82,8 @@ function PlaceDetails() {
                         {summary && summary.average != null && summary.count > 0 ? (
                             <p>
                                 ⭐ {Number(summary.average).toFixed(1)}
-                                {' '}({summary.count} Loop {summary.count === 1 ? 'review' : 'reviews'})
+                                {' '}({summary.count} Loop{' '}
+                                {summary.count === 1 ? 'review' : 'reviews'})
                             </p>
                         ) : (
                             <p>No Loop reviews yet</p>
@@ -84,8 +91,6 @@ function PlaceDetails() {
                     </div>
 
                     <AddToCollection place={place} />
-
-
                 </section>
 
                 <section className="place-about">
@@ -97,8 +102,10 @@ function PlaceDetails() {
                     </p>
                 </section>
 
-                <PlaceReviews place={place} onSummaryChange={setSummary} />
-
+                <PlaceReviews
+                    place={place}
+                    onSummaryChange={setSummary}
+                />
             </main>
         </>
     );
