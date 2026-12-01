@@ -21,94 +21,83 @@ function PlaceDetails() {
 
     if (!place || String(place.id) !== placeId) {
         return (
-            <>
-                <NavBar />
-
-                <main className="place-details">
-                    <h2>Place information unavailable</h2>
-
-                    <p>Return to Explore to select a location.</p>
-
-                    <Link to="/explore">
-                        ← Back to Explore
-                    </Link>
-                </main>
-            </>
+            <main className="place-details">
+                <h2>Place information unavailable</h2>
+                <p>Return to Explore to select a location.</p>
+                <Link to="/explore">← Back to Explore</Link>
+            </main>
         );
     }
 
     const category = CATEGORIES[getPlaceCategory(place)];
 
     return (
-        <>
+        <main className="place-details">
             <NavBar />
+            <Link to="/explore" className="back-to-explore">
+                ← Back to Explore
+            </Link>
 
-            <main className="place-details">
-                <Link to="/explore" className="back-to-explore">
-                    ← Back to Explore
-                </Link>
+            <section className="place-information">
 
-                <section className="place-information">
-                    <div className="place-header">
-                        <div
-                            className="place-category-icon"
+                <div className="place-header">
+                    <div
+                        className="place-category-icon"
+                        style={{
+                            backgroundColor: `${category.color}20`,
+                            color: category.color
+                        }}
+                    >
+                        {category.icon}
+                    </div>
+
+                    <div className="place-header-text">
+                        <span
+                            className="details-category"
                             style={{
-                                backgroundColor: `${category.color}20`,
-                                color: category.color
+                                color: category.color,
+                                backgroundColor: `${category.color}20`
                             }}
                         >
-                            {category.icon}
-                        </div>
+                            {category.label}
+                        </span>
 
-                        <div className="place-header-text">
-                            <span
-                                className="details-category"
-                                style={{
-                                    color: category.color,
-                                    backgroundColor: `${category.color}20`
-                                }}
-                            >
-                                {category.label}
-                            </span>
-
-                            <h1>{place.name}</h1>
-                        </div>
+                        <h1>{place.name}</h1>
                     </div>
+                </div>
 
-                    <p className="details-address">
-                        📍 {place.address}
-                    </p>
+                <p className="details-address">
+                    📍 {place.address}
+                </p>
 
-                    <div className="details-rating">
-                        {summary && summary.average != null && summary.count > 0 ? (
-                            <p>
-                                ⭐ {Number(summary.average).toFixed(1)}
-                                {' '}({summary.count} Loop{' '}
-                                {summary.count === 1 ? 'review' : 'reviews'})
-                            </p>
-                        ) : (
-                            <p>No Loop reviews yet</p>
-                        )}
-                    </div>
+                <div className="details-rating">
+                    {summary && summary.average != null && summary.count > 0 ? (
+                        <p>
+                            ⭐ {Number(summary.average).toFixed(1)}
+                            {' '}({summary.count} Loop {summary.count === 1 ? 'review' : 'reviews'})
+                        </p>
+                    ) : (
+                        <p>No Loop reviews yet</p>
+                    )}
+                </div>
 
-                    <AddToCollection place={place} />
-                </section>
+                <AddToCollection place={place} />
 
-                <section className="place-about">
-                    <h2>About this place</h2>
 
-                    <p>
-                        {place.description ||
-                            `${place.name} is located at ${place.address}.`}
-                    </p>
-                </section>
+            </section>
 
-                <PlaceReviews
-                    place={place}
-                    onSummaryChange={setSummary}
-                />
-            </main>
-        </>
+            <section className="place-about">
+                <h2>About this place</h2>
+
+                <p>
+                    {place.description ||
+                        `${place.name} is located at ${place.address}.`}
+                </p>
+            </section>
+
+            <PlaceReviews place={place} onSummaryChange={setSummary} />
+
+        </main>
     );
 }
 
