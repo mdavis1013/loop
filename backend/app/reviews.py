@@ -17,7 +17,7 @@ from .extensions import db
 
 reviews_bp = Blueprint("reviews", __name__)
 
-MAX_COMMENT_LENGTH = 1000
+MAX_COMMENT_LENGTH = 2000
 MAX_REPLY_LENGTH = 1000
 
 def _error(message: str, status: int, code: str = "bad_request"):
