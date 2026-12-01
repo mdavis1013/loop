@@ -33,21 +33,12 @@ function PlaceDetails() {
 
     const [summary, setSummary] = useState(null);
 
-    if (!place || String(place.id) !== placeId) {
-        return (
-            <main className="place-details">
-                <h2>Place information unavailable</h2>
-                <p>Return to Explore to select a location.</p>
-                <Link to="/explore">← Back to Explore</Link>
-            </main>
-        );
-    }
-
+    // Optional extra info from Google (phone, hours, website...).
+    // Hooks stay above the early return below.
     const [detailsState, setDetailsState] = useState({ key: '', data: null });
     const placeKey = place ? String(place.id) : '';
     const details = detailsState.key === placeKey ? detailsState.data : null;
 
-    // Optional extra info from Google (phone, hours, website...)
     useEffect(() => {
         if (!SAFE_ID.test(placeKey)) return undefined;
         let ignore = false;
@@ -70,6 +61,16 @@ function PlaceDetails() {
         void loadDetails();
         return () => { ignore = true; };
     }, [placeKey]);
+
+    if (!place || String(place.id) !== placeId) {
+        return (
+            <main className="place-details">
+                <h2>Place information unavailable</h2>
+                <p>Return to Explore to select a location.</p>
+                <Link to="/explore">← Back to Explore</Link>
+            </main>
+        );
+    }
 
     const category = CATEGORIES[getPlaceCategory(place)];
 
@@ -132,7 +133,7 @@ function PlaceDetails() {
                     )}
                 </div>
 
-                                {details?.googleRating != null && (
+                {details?.googleRating != null && (
                     <p className="details-google-rating">
                         Google rating: {Number(details.googleRating).toFixed(1)}
                         {details.googleRatingCount
@@ -172,15 +173,12 @@ function PlaceDetails() {
 
                 <AddToCollection place={place} />
 
-
             </section>
 
             <section className="place-about">
                 <h2>About this place</h2>
 
-                <p>
-                    {aboutText}
-                </p>
+                <p>{aboutText}</p>
             </section>
 
             {hours.length > 0 && (
